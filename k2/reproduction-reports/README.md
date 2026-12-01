@@ -118,6 +118,7 @@ bash comparator/run_comparator.sh
 | 复现者 (Verifier) | 日期 (Date) | Commit | 系统与硬件 (OS / CPU / RAM) | Toolchain | 构建 / 缓存状态 (Build & Cache) | 独立内核检查 (Extra Kernel) | 报告 (Report) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 维护者开发机 (Maintainer v2) | `2026-11-29` | `c47c50856b` | `Linux container (cached shards)` | `v4.36.0` | 最终入口装配 PASS；`AxiomsCheckK2` `3.51s`；`quick_verify` `4/4` | `leanchecker` PASS (`5.55s`)；`leanexport` PASS (`300.23s`, `5.66 GB`)；外部导出核验待独立复现 | [`v2-2026-11-29.md`](v2-2026-11-29.md) |
+| `@HymnOfLight` | `2026-12-01` | `ea6997f5cf` | `Windows 11 23H2 / i7-12700 12C20T / 31.8 GiB` | `v4.36.0` | Full from-scratch build PASS (`21731` jobs, `6,754` oleans, final run `1h49m`); `AxiomsCheckK2` PASS (`11.47s`, `247` axiom lists); `quick_verify` `4/4` | `leanchecker` PASS (`31.83s`); `leanexport` PASS (`8m43s`, `5,665,725,784` bytes) with MD5/SHA-256 **bit-identical** to `export.json`; `leanchecker-paranoid` / `lean4lean` / `nanoda_bin` in progress (see report) | [`HymnOfLight-2026-12-01.md`](HymnOfLight-2026-12-01.md) |
 <!-- 示例行 / Example row:
 | `@handle` | `2026-11-30` | `c47c50856b` | `Ubuntu 24.04 / 32c / 64 GiB` | `v4.36.0` | `XXm XXs` (from scratch + Mathlib cache) | `leanchecker` PASS + `nanoda_bin` PASS | [`handle-2026-11-30.md`](handle-2026-11-30.md) |
 -->
