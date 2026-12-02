@@ -190,13 +190,28 @@ f7395d97ce50e35cc258bde2fd26be27fd5e9f1b28c65f2a3464d70417fb54af
 
 ### External kernel checkers
 
-| Checker | Command | Status |
-| :--- | :--- | :--- |
-| `leanchecker-paranoid` | `leanchecker-paranoid --from-export all-even.ndjson` | **running** (73 minutes elapsed at the time of submission, 7.89 GiB resident, no output yet) |
-| `lean4lean` | `lean4lean --import all-even.ndjson` | **not yet run** (waiting for the previous checker to release memory) |
-| `nanoda_bin` | `nanoda_bin nanoda-v2.json` (`num_threads=2`, `permitted_axioms=[propext, Classical.choice, Quot.sound]`, `unpermitted_axiom_hard_error=true`) | **not yet run** |
+The three checkers were run against the same `all-even.ndjson` on a separate cloud host (AutoDL, Ubuntu 22.04, 20 vCPU Intel Xeon Platinum 8470Q, 90 GB RAM) using the official `lean-4.36.0-linux.tar.zst` toolchain, launched detached with `setsid nohup` and **without any time limit**.
 
-> Each of these checkers has to independently re-check the 151,053 theorem records in the export, and there is no published timing baseline at the 5.66 GB scale. I will keep running them after this report is submitted and update this section once exit codes and verdicts are available.
+| Checker | Command | Exit code | Wall time | Verdict |
+| :--- | :--- | :--- | :--- | :--- |
+| `leanchecker-paranoid` | `leanchecker-paranoid --from-export all-even.ndjson` | — | **still running** (> 8.5 h at the time of this update) | pending |
+| `lean4lean` | `lean4lean --import all-even.ndjson` | `1` | `1,785 s` | **resource limit**, not a rejection: `uncaught exception: at BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.momTraj_8_47T_1: (kernel) deterministic timeout` |
+| `nanoda_bin` | `nanoda_bin nanoda-v2.json` (`num_threads=16`, `permitted_axioms=[propext, Classical.choice, Quot.sound]`, `unpermitted_axiom_hard_error=true`) | `137` (SIGKILL) | `18,889 s` | **no verdict** — killed by the OS, most likely the container OOM killer (three checkers were running in parallel) |
+
+`lean4lean` progress output immediately before it stopped:
+
+```text
+[anonymous]:thmDecl BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.momStep_1_0F_2_38._proof_1: lean4lean took 1636
+...
+[anonymous]:thmDecl BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.momInit_8_47T_1._proof_1: lean4lean took 9239
+
+stderr:
+uncaught exception: at BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.momTraj_8_47T_1: (kernel) deterministic timeout
+```
+
+> **Neither non-zero exit is a proof rejection.** `lean4lean` hit its internal heartbeat cap ("deterministic timeout") while re-checking a single declaration, and `nanoda_bin` was killed by the operating system rather than by the checker. For reference, the Lean kernel accepted the same declarations during this reproduction (`lake build` exit `0`, 21,731 jobs) and the official `leanchecker` replay of the entry module passed (exit `0`).
+
+> Each checker has to independently re-check the 151,053 theorem records in the export, and there is no published timing baseline at the 5.66 GB scale. On the Windows reproduction host `leanchecker-paranoid` ran for 5 h 55 min without finishing (that run was then terminated by a task time limit I had set, not by the checker); `nanoda_bin` needs a re-run on its own, without two other checkers competing for the container's memory.
 
 ---
 
