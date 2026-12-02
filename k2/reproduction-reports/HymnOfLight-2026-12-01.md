@@ -196,7 +196,7 @@ The three checkers were run against the same `all-even.ndjson` on a separate clo
 | :--- | :--- | :--- | :--- | :--- |
 | `leanchecker-paranoid` | `leanchecker-paranoid --from-export all-even.ndjson` | — | **still running** (> 8.5 h at the time of this update) | pending |
 | `lean4lean` | `lean4lean --import all-even.ndjson` | `1` | `1,785 s` | **resource limit**, not a rejection: `uncaught exception: at BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.momTraj_8_47T_1: (kernel) deterministic timeout` |
-| `nanoda_bin` | `nanoda_bin nanoda-v2.json` (`num_threads=16`, `permitted_axioms=[propext, Classical.choice, Quot.sound]`, `unpermitted_axiom_hard_error=true`) | `137` (SIGKILL) | `18,889 s` | **no verdict** — killed by the OS, most likely the container OOM killer (three checkers were running in parallel) |
+| `nanoda_bin` | `nanoda_bin nanoda-v2.json` (`num_threads=16`, `permitted_axioms=[propext, Classical.choice, Quot.sound]`, `unpermitted_axiom_hard_error=true`) | `137` (SIGKILL) | `18,889 s` | **no verdict** — killed by a SIGKILL from outside the checker; the container's cgroup reports `oom_kill 0`, so this was **not** a cgroup OOM kill (see note below) |
 
 `lean4lean` progress output immediately before it stopped:
 
@@ -211,7 +211,23 @@ uncaught exception: at BuchstabSwitchingK2.FiniteSlabs.SwAuditChunks.momTraj_8_4
 
 > **Neither non-zero exit is a proof rejection.** `lean4lean` hit its internal heartbeat cap ("deterministic timeout") while re-checking a single declaration, and `nanoda_bin` was killed by the operating system rather than by the checker. For reference, the Lean kernel accepted the same declarations during this reproduction (`lake build` exit `0`, 21,731 jobs) and the official `leanchecker` replay of the entry module passed (exit `0`).
 
-> Each checker has to independently re-check the 151,053 theorem records in the export, and there is no published timing baseline at the 5.66 GB scale. On the Windows reproduction host `leanchecker-paranoid` ran for 5 h 55 min without finishing (that run was then terminated by a task time limit I had set, not by the checker); `nanoda_bin` needs a re-run on its own, without two other checkers competing for the container's memory.
+> Each checker has to independently re-check the 151,053 theorem records in the export, and there is no published timing baseline at the 5.66 GB scale. On the Windows reproduction host `leanchecker-paranoid` ran for 5 h 55 min without finishing (that run was then terminated by a task time limit I had set, not by the checker); `nanoda_bin` still needs a re-run on its own.
+
+**Container memory evidence for the `nanoda_bin` kill** (collected on the AutoDL host after the run):
+
+```text
+$ cat /sys/fs/cgroup/memory.max
+96636764160            # 90.0 GiB hard limit
+
+$ cat /sys/fs/cgroup/memory.events
+low 0
+high 67459             # memory pressure: high-watermark events
+max 0
+oom 0
+oom_kill 0             # no cgroup OOM kill ever happened
+```
+
+`oom_kill 0` rules out a cgroup OOM kill, so the `exit 137` cause is **undetermined** (host-level reclamation, platform policy or an external kill). The container did experience sustained memory pressure (`high 67459`), which is why the checkers were subsequently run one at a time. `dmesg` is not readable inside the container (`read kernel buffer failed: Operation not permitted`) and the image has no `/usr/bin/time`, so no peak-RSS or signal record was captured for that run.
 
 ---
 
